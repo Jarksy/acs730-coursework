@@ -1,0 +1,13 @@
+tfsec	fail	10s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636749/job/151978029346	
+build	pass	24s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978347617	
+build	pass	16s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636901/job/151978179862	
+image / build	pass	18s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978347979	
+lint	pass	9s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636901/job/151978028842	
+report	pass	3s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978603804	
+summary	pass	4s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978810763	
+publish	skipping	0	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978673634	
+smoke	pass	9s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978670306	
+static-checks	pass	4s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636769/job/151978028670	
+terraform	pass	20s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636764/job/151978029440	
+test (3.11)	pass	23s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978029224	
+test (3.12)	pass	10s	https://github.com/Jarksy/acs730-coursework/actions/runs/49380636721/job/151978028694	
