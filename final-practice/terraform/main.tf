@@ -1,7 +1,4 @@
 # ACS730 final practice -- supporting AWS infrastructure for the deployed app.
-#
-# This configuration is VALID Terraform. `terraform validate` passes. That is
-# the point: Terraform has no opinion about who can reach your instances.
 
 terraform {
   required_version = "~> 1.10"
@@ -42,6 +39,16 @@ variable "app_port" {
   default     = 8000
 }
 
+variable "allowed_cidr" {
+  description = "CIDR block permitted to reach the application NodePort (30080)."
+  type        = string
+
+  validation {
+    condition     = var.allowed_cidr != "0.0.0.0/0"
+    error_message = "allowed_cidr must not be open to 0.0.0.0/0."
+  }
+}
+
 locals {
   common_tags = {
     Project   = var.project
@@ -69,18 +76,17 @@ resource "aws_subnet" "app" {
   })
 }
 
-# Written in a hurry by somebody who wanted the demo to work.
 resource "aws_security_group" "app" {
   name        = "${var.project}-app"
-  description = "Application node access"
+  description = "Application node access restricted to NodePort 30080"
   vpc_id      = aws_vpc.app.id
 
   ingress {
-    description = "Application and node ports"
-    from_port   = 0
-    to_port     = 65535
+    description = "NodePort 30080 access from approved CIDR"
+    from_port   = 30080
+    to_port     = 30080
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.allowed_cidr]
   }
 
   egress {
@@ -96,6 +102,41 @@ resource "aws_security_group" "app" {
   })
 }
 
+resource "aws_kms_key" "sns" {
+  description         = "Customer-managed key for ${var.project} SNS alerts"
+  enable_key_rotation = true
+
+  tags = local.common_tags
+}
+
+resource "aws_sns_topic" "alerts" {
+  name              = "${var.project}-alerts"
+  kms_master_key_id = aws_kms_key.sns.arn
+
+  tags = local.common_tags
+}
+
+resource "aws_cloudwatch_metric_alarm" "unhealthy_hosts" {
+  alarm_name          = "${var.project}-unhealthy-hosts"
+  alarm_description   = "Triggers when application targets fail health checks"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 2
+  metric_name         = "UnHealthyHostCount"
+  namespace           = "AWS/ApplicationELB"
+  period              = 60
+  statistic           = "Maximum"
+  threshold           = 1
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+
+  dimensions = {
+    TargetGroup  = "targetgroup/${var.project}-tg/0000000000000000"
+    LoadBalancer = "app/${var.project}-alb/0000000000000000"
+  }
+
+  tags = local.common_tags
+}
+
 output "vpc_id" {
   description = "ID of the application VPC."
   value       = aws_vpc.app.id
@@ -104,4 +145,9 @@ output "vpc_id" {
 output "app_security_group_id" {
   description = "ID of the application security group."
   value       = aws_security_group.app.id
+}
+
+output "alerts_topic_arn" {
+  description = "ARN of the SNS alerts topic."
+  value       = aws_sns_topic.alerts.arn
 }
